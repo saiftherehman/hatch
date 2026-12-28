@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <title>Hatch</title>
+ <rect width="64" height="64" rx="14" fill="#1D4E89"/>
+ <g fill="#FFFFFF" transform="translate(9.6 9.6) scale(.7)"><rect x="6" y="8" width="13" height="48"/><rect x="19" y="27" width="20" height="10"/><path d="M42 13L58 6V58L42 51Z"/></g>
+</svg>

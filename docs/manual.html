@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hatch Manual</title>
+<style>
+:root {
+  --brand: #1D4E89; --brand-ink: #FFFFFF; --bg: #F7F5F0; --panel: #FFFFFF; --ink: #1B1B1B;
+  --muted: #5A5A5A; --line: #DDD8CE; --code-bg: #EFEBE3; --note: #FFF6DB; --note-line: #C99A06;
+  --warn: #FDECEA; --warn-line: #B3261E; --link: #1D4E89;
+  --win: #FAFAFA; --win-head: #EBEBEB; --win-line: #CFCFCF; --win-btn: #F6F6F6; --win-ink: #2E3436;
+  --field: #FFFFFF; --sel: #3584E4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand: #6FA3E0; --brand-ink: #0E1B2B; --bg: #16181B; --panel: #1E2125; --ink: #E8E6E1;
+    --muted: #A5A29B; --line: #33373C; --code-bg: #262A2F; --note: #2C2716; --note-line: #D9AE2B;
+    --warn: #321A19; --warn-line: #F28B82; --link: #8DB8EC;
+    --win: #2A2A2A; --win-head: #303030; --win-line: #4A4A4A; --win-btn: #363636; --win-ink: #EEEEEC;
+    --field: #1E1E1E; --sel: #3584E4;
+  }
+}
+:root[data-theme="dark"] {
+  --brand: #6FA3E0; --brand-ink: #0E1B2B; --bg: #16181B; --panel: #1E2125; --ink: #E8E6E1;
+  --muted: #A5A29B; --line: #33373C; --code-bg: #262A2F; --note: #2C2716; --note-line: #D9AE2B;
+  --warn: #321A19; --warn-line: #F28B82; --link: #8DB8EC;
+  --win: #2A2A2A; --win-head: #303030; --win-line: #4A4A4A; --win-btn: #363636; --win-ink: #EEEEEC;
+  --field: #1E1E1E; --sel: #3584E4;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 "Ubuntu Sans", "Noto Sans", "DejaVu Sans", system-ui, sans-serif; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+  padding: 24px 18px; border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; text-decoration: none; color: var(--ink); }
+.brand svg { width: 40px; height: 40px; flex: none; }
+.brand b { font-size: 22px; letter-spacing: .2px; }
+nav input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+nav ol { list-style: none; padding: 0; margin: 14px 0; counter-reset: ch; }
+nav li a { display: block; padding: 5px 8px; border-radius: 5px; text-decoration: none;
+  color: var(--ink); font-size: 14.5px; }
+nav li a::before { counter-increment: ch; content: counter(ch) ". "; color: var(--muted); }
+nav li a:hover { background: var(--code-bg); }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--line);
+  border-radius: 5px; background: var(--panel); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--brand); }
+main { padding: 32px 40px 80px; min-width: 0; }
+header.intro { border-bottom: 3px solid var(--brand); padding-bottom: 18px; margin-bottom: 26px; }
+header.intro h1 { margin: 0 0 4px; font-size: 34px; }
+header.intro p { margin: 4px 0; color: var(--muted); max-width: 62ch; }
+details.ch { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 0 0 14px; }
+details.ch > summary { cursor: pointer; list-style: none; padding: 14px 18px; display: flex; align-items: baseline; gap: 10px; }
+details.ch > summary::-webkit-details-marker { display: none; }
+details.ch > summary::after { content: "+"; margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; }
+details.ch[open] > summary::after { content: "\2212"; }
+details.ch > summary h2 { margin: 0; font-size: 20px; }
+details.ch > summary .num { color: var(--brand); font-weight: 700; min-width: 1.6em; }
+.body { padding: 0 22px 18px; }
+.body h3 { font-size: 16.5px; margin: 22px 0 6px; }
+p, li { max-width: 72ch; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 13.5px; text-transform: uppercase; letter-spacing: .4px; }
+.scroll { overflow-x: auto; }
+code { font-family: "Ubuntu Sans Mono", "DejaVu Sans Mono", monospace; font-size: .92em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.cmd { position: relative; margin: 8px 0 14px; }
+.cmd pre { margin: 0; padding: 12px 84px 12px 14px; background: var(--code-bg); border-radius: 6px;
+  overflow-x: auto; font: 14px/1.5 "Ubuntu Sans Mono", "DejaVu Sans Mono", monospace; }
+.cmd button { position: absolute; top: 8px; right: 8px; }
+.note, .warn { border-left: 4px solid var(--note-line); background: var(--note); padding: 10px 14px;
+  border-radius: 0 6px 6px 0; margin: 12px 0; max-width: 72ch; }
+.warn { border-color: var(--warn-line); background: var(--warn); }
+kbd { font: 13px "Ubuntu Sans Mono", monospace; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 5px; background: var(--panel); }
+.flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 14px 0; max-width: 680px; }
+.flow .box { border: 2px solid var(--brand); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; }
+.flow .box b { display: block; color: var(--brand); }
+.flow .arrow { text-align: center; font-size: 13px; color: var(--muted); }
+.hidden { display: none !important; }
+footer { color: var(--muted); font-size: 13.5px; margin-top: 30px; }
+/* Interactive copies of the Hatch windows (click a part to see what it does) */
+.demo { margin: 14px 0 20px; }
+.demo .hint { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+.scrollx { overflow-x: auto; padding-bottom: 4px; }
+.app { min-width: 860px; border: 1px solid var(--win-line); border-radius: 10px; background: var(--win);
+  color: var(--win-ink); font: 13px/1.3 "Ubuntu Sans", Cantarell, "Noto Sans", sans-serif; overflow: hidden; }
+.app.narrow { min-width: 620px; max-width: 680px; }
+.app .tb { position: relative; height: 38px; display: flex; align-items: center; justify-content: center;
+  background: var(--win-head); border-bottom: 1px solid var(--win-line); font-weight: 700; }
+.app .wc { position: absolute; right: 12px; display: flex; gap: 8px; }
+.app .wc i { width: 14px; height: 14px; border-radius: 50%; background: var(--win-line); display: block; }
+.app .row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
+.app .grid { display: grid; grid-template-columns: max-content 1fr; gap: 7px 8px; align-items: center; padding: 10px 12px; }
+.app .grid .lbl { text-align: right; }
+.app .b, .app .f, .app .tab, .app .chk { font: inherit; color: var(--win-ink); cursor: pointer; }
+.app .b { padding: 5px 10px; border: 1px solid var(--win-line); border-radius: 5px; background: var(--win-btn); white-space: nowrap; }
+.app .b.off, .app .f.off { opacity: .5; }
+.app .f { flex: 1; min-width: 0; text-align: left; border: 1px solid var(--win-line); border-radius: 5px;
+  background: var(--field); padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .chk { border: 0; background: none; padding: 2px 4px; white-space: nowrap; }
+.app .lbl { white-space: nowrap; }
+.app .info { flex: 1; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+  border: 0; background: none; }
+.app .tabs { display: flex; padding: 0 8px; border-bottom: 1px solid var(--win-line); }
+.app .tab { padding: 7px 14px; border: 0; border-bottom: 3px solid transparent; background: none; }
+.app .tab.on { border-bottom-color: var(--sel); }
+.app .list { display: block; width: calc(100% - 16px); margin: 0 8px; padding: 0; border: 1px solid var(--win-line);
+  background: var(--field); text-align: left; cursor: pointer; font: inherit; color: var(--win-ink); }
+.app .list table { margin: 0; font-size: 13px; }
+.app .list th { font-size: 12px; text-transform: none; letter-spacing: 0; padding: 5px 8px; color: var(--muted); }
+.app .list td { padding: 4px 8px; border: 0; white-space: nowrap; }
+.app .list tr.sel td { background: var(--sel); color: #FFFFFF; }
+.app .small { font-size: 11.5px; color: var(--muted); padding: 2px 10px 6px; }
+.app .prog { flex: 1; height: 6px; border-radius: 3px; background: var(--win-line); position: relative; }
+.app .prog::after { content: ""; position: absolute; inset: 0 55% 0 0; border-radius: 3px; background: var(--sel); }
+.app .log { display: block; width: calc(100% - 16px); margin: 0 8px 8px; height: 50px; padding: 4px 6px; text-align: left;
+  border: 1px solid var(--win-line); background: var(--field); font: 12px/1.4 "Ubuntu Sans Mono", monospace;
+  color: var(--win-ink); cursor: pointer; }
+.app .ico { display: inline-block; width: 14px; height: 10px; margin-right: 5px; vertical-align: -1px;
+  background: #C19A49; border-radius: 1px 2px 2px 2px; position: relative; }
+.app .ico::before { content: ""; position: absolute; left: 0; top: -2px; width: 6px; height: 3px; background: #C19A49; border-radius: 1px 1px 0 0; }
+.app .picked { outline: 3px solid var(--brand); outline-offset: 1px; }
+.help { border: 2px solid var(--brand); border-radius: 8px; padding: 10px 14px; margin-top: 10px; background: var(--panel); }
+.help h4 { margin: 0 0 4px; font-size: 15.5px; }
+.help p { margin: 0; }
+@media (max-width: 860px) {
+  .layout { display: block; }
+  nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
+  nav ol { columns: 2; column-gap: 12px; }
+  main { padding: 20px 16px 60px; }
+  .body { padding: 0 14px 14px; }
+  .flow { grid-template-columns: 1fr; }
+  .flow .arrow { transform: none; }
+  .demo .hint::after { content: " Swipe the window sideways to see all of it."; }
+}
+@media print { nav, .tools, .cmd button { display: none; } .layout { display: block; } details.ch { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Contents">
+  <a class="brand" href="#top">
+    <svg viewBox="0 0 64 64" role="img" aria-label="Hatch logo"><rect width="64" height="64" rx="14" fill="#1D4E89"/><g fill="#FFFFFF" transform="translate(9.6 9.6) scale(.7)"><rect x="6" y="8" width="13" height="48"/><rect x="19" y="27" width="20" height="10"/><path d="M42 13L58 6V58L42 51Z"/></g></svg>
+    <b>Hatch</b>
+  </a>
+  <input id="q" type="search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off">
+  <ol id="toc"></ol>
+  <div class="tools">
+    <button type="button" id="openAll">Expand all</button>
+    <button type="button" id="closeAll">Collapse all</button>
+    <button type="button" id="theme" aria-label="Switch light or dark">Light / dark</button>
+  </div>
+</nav>
+
+<main id="top">
+<header class="intro">
+  <h1>Hatch manual</h1>
+  <p>Hatch moves files between your PC and a server, or another Linux PC, over SSH. It
+  downloads, uploads and manages files there, keeps your passwords encrypted and explains every
+  problem in plain words.</p>
+  <p>The version you have is shown in
+  the window title and under <i>Menu &gt; About Hatch</i>.</p>
+</header>
+
+<details class="ch" id="what" open>
+<summary><span class="num">1</span><h2>What Hatch is and how it works</h2></summary>
+<div class="body">
+<p>Hatch is a window around the standard Linux tools <code>scp</code> and <code>ssh</code>. Every
+transfer goes through an encrypted SSH connection, the same one you would use in a terminal.
+Hatch adds what the terminal does not have: a file list, a progress bar, saved accounts, and
+questions before anything is overwritten.</p>
+<div class="flow" aria-label="How Hatch connects">
+  <div class="box"><b>Your PC</b>Hatch (window or terminal), your downloads and local folders</div>
+  <div class="arrow">encrypted SSH (scp)<br>&larr; download &middot; upload &rarr;</div>
+  <div class="box"><b>Server or other Linux PC</b>Your user there, its folders</div>
+</div>
+<p>Saved server passwords and key passphrases are locked with a <b>master password</b> that only
+you know. You type it once each time Hatch starts.</p>
+<h3>What it can do</h3>
+<ul>
+  <li>Download and upload files and whole folders, any file type, also by drag and drop.</li>
+  <li>Send the same files to several accounts at once.</li>
+  <li>Manage server files: new folder, rename or move, delete, permissions (chmod), copy the full path.</li>
+  <li>Fix on my PC: copy a server file here, work on it, send it back under a new name.</li>
+  <li>Run a program of the other PC with its window on your screen.</li>
+  <li>Manual mode in a terminal, without the master password.</li>
+  <li>A top bar button that shows a running transfer, and a dock pin.</li>
+</ul>
+</div>
+</details>
+
+<details class="ch" id="install">
+<summary><span class="num">2</span><h2>Install on any Linux</h2></summary>
+<div class="body">
+<p>Hatch runs on any Linux desktop with Python 3.6 or newer and GTK 3: Ubuntu, Debian, Mint,
+Fedora, RHEL, CentOS, Rocky, openSUSE, Arch and others. No administrator rights are needed for
+Hatch itself.</p>
+<ol>
+  <li>Unpack <code>hatch-&lt;version&gt;.tar.gz</code> (or copy the <code>hatch</code> folder) to a place in your home folder, for example <code>~/Apps/hatch</code>.</li>
+  <li>Open a terminal in that folder and run:
+    <div class="cmd"><pre>./install.sh</pre><button type="button">Copy</button></div>
+    <p>Expected: <code>Done. Open it from Activities (type 'hatch') ...</code></p></li>
+  <li>If a needed program is missing, the installer names it, shows the command for your system and
+    asks whether to run it. Type <kbd>y</kbd> and your password, or run the command yourself.</li>
+</ol>
+<h3>The programs Hatch needs</h3>
+<div class="scroll"><table>
+<tr><th>System</th><th>Command</th></tr>
+<tr><td>Ubuntu, Debian, Mint</td><td><code>sudo apt-get install openssh-client sshpass openssl python3-gi gir1.2-gtk-3.0</code></td></tr>
+<tr><td>Fedora, RHEL, CentOS, Rocky</td><td><code>sudo dnf install openssh-clients sshpass openssl python3-gobject gtk3</code></td></tr>
+<tr><td>openSUSE</td><td><code>sudo zypper install openssh-clients sshpass openssl python3-gobject python3-gobject-Gdk typelib-1_0-Gtk-3_0 libgtk-3-0</code></td></tr>
+<tr><td>Arch, Manjaro</td><td><code>sudo pacman -S --needed openssh sshpass openssl python-gobject gtk3</code></td></tr>
+</table></div>
+<div class="note">On RHEL or CentOS older than 8.6, <code>sshpass</code> comes from the EPEL repository.</div>
+<h3>Open Hatch</h3>
+<ul>
+  <li>Activities (or the Windows key), type <b>hatch</b>.</li>
+  <li>Applications &gt; Internet &gt; Hatch.</li>
+  <li>The Hatch button in the top bar, if you turned it on (chapter 11).</li>
+</ul>
+<p>Only one window opens. Starting Hatch again brings it to the front. If you move the folder,
+run <code>./install.sh</code> again.</p>
+</div>
+</details>
+
+<details class="ch" id="first">
+<summary><span class="num">3</span><h2>First start: master password and your account</h2></summary>
+<div class="body">
+<h3>Create the master password</h3>
+<p>The first time, Hatch asks for a new master password of at least 10 characters. A short
+sentence is easy to remember and strong. From then on you type it once at each start, and again
+when Hatch was not used for 15 minutes: it then locks itself (not while a transfer runs).</p>
+<div class="warn">If you forget it, the saved passwords cannot be recovered. Delete
+<code>~/.config/hatch/config.json</code>, start Hatch again and add your accounts again.</div>
+<h3>Add your account</h3>
+<p>Hatch then opens the account window.</p>
+<div class="demo">
+<p class="hint">Click any part of the window to see what it does. The data is made up.</p>
+<div class="scrollx"><div class="app narrow" role="group" aria-label="Copy of the Account window">
+<div class="tb" aria-hidden="true">Account<span class="wc"><i></i><i></i><i></i></span></div>
+<div class="grid">
+  <span class="lbl">Name (display):</span><button type="button" class="f" data-h="a-name">user01 project</button>
+  <span class="lbl">User:</span><button type="button" class="f" data-h="a-user">user01</button>
+  <span class="lbl">Server host:</span><button type="button" class="f" data-h="a-host">server.example.com</button>
+  <span class="lbl">Start directory:</span><button type="button" class="f" data-h="a-dir">/data/exchange</button>
+  <span class="lbl">Login with:</span><span class="row" style="padding:0"><button type="button" class="chk" data-h="a-pw">&#9673; Password</button><button type="button" class="chk" data-h="a-key">&#9675; SSH key</button></span>
+  <span class="lbl">Password:</span><span class="row" style="padding:0"><button type="button" class="f" data-h="a-password">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</button><button type="button" class="chk" data-h="a-show">&#9744; show</button></span>
+  <span class="lbl muted">Key file:</span><span class="row" style="padding:0"><button type="button" class="f off" data-h="a-keyfile">private key file, e.g. ~/.ssh/...</button><button type="button" class="b off" data-h="a-browse">Browse...</button><button type="button" class="b off" data-h="a-gen">Generate new key</button></span>
+  <span class="lbl muted">Key passphrase:</span><button type="button" class="f off" data-h="a-pass">only if the key has a passphrase</button>
+  <span></span><span class="row" style="padding:0"><button type="button" class="b off" data-h="a-install">Install key on server...</button><button type="button" class="b" data-h="a-test">Test login</button></span>
+</div>
+<div class="small">Password: leave empty to be asked each time. Saved passwords and passphrases are encrypted.</div>
+<div class="row" style="justify-content:flex-end"><button type="button" class="b" data-h="a-cancel">Cancel</button><button type="button" class="b" data-h="a-save">Save</button></div>
+</div></div>
+<div class="help" aria-live="polite"><h4>Nothing selected</h4><p>Click a button, field or list above.</p></div>
+</div>
+<div class="scroll"><table>
+<tr><th>Field</th><th>What to enter</th></tr>
+<tr><td>Name (display)</td><td>Any name for the list, for example "jdoe on build server".</td></tr>
+<tr><td>User</td><td>Your user name on the server.</td></tr>
+<tr><td>Server host</td><td>The server name or IP address, for example <code>server.example.com</code>.</td></tr>
+<tr><td>Start directory</td><td>Optional: the server folder that opens first.</td></tr>
+<tr><td>Login with</td><td>Password, or SSH key (no password later, chapter 10).</td></tr>
+<tr><td>Password</td><td>Optional. Left empty, Hatch asks at the first transfer and offers to remember it.</td></tr>
+</table></div>
+<p>Click <b>Test login</b>, then <b>Save</b>. Add more accounts with <b>Add</b> and switch with the
+<b>Account</b> list. User and host may only contain letters, digits, <code>.</code>, <code>_</code>
+and <code>-</code>; anything else is refused for safety.</p>
+</div>
+</details>
+
+<details class="ch" id="window">
+<summary><span class="num">4</span><h2>The main window</h2></summary>
+<div class="body">
+<div class="demo">
+<p class="hint">Click any part of the window to see what it does. The data is made up.</p>
+<div class="scrollx"><div class="app" role="group" aria-label="Copy of the Hatch main window">
+<div class="tb" aria-hidden="true">Hatch<span class="wc"><i></i><i></i><i></i></span></div>
+<div class="row">
+  <span class="lbl">Account:</span>
+  <button type="button" class="f" style="flex:0 0 150px" data-h="account">user01 project &#9662;</button>
+  <button type="button" class="b" data-h="add">Add</button>
+  <button type="button" class="b" data-h="edit">Edit</button>
+  <button type="button" class="b" data-h="delete-acc">Delete</button>
+  <button type="button" class="b" data-h="test">Test connection</button>
+  <button type="button" class="b" data-h="several">Send to several...</button>
+  <button type="button" class="b" data-h="run">Run program...</button>
+  <button type="button" class="info" data-h="acc-info"><b>user01@server.example.com</b> &nbsp;password: saved (encrypted)</button>
+  <button type="button" class="b" data-h="menu" aria-label="Menu">&#9776;</button>
+</div>
+<div class="tabs">
+  <button type="button" class="tab on" data-h="tab-remote">Remote files</button>
+  <button type="button" class="tab" data-h="tab-quick">Quick transfer (by path)</button>
+</div>
+<div class="row">
+  <button type="button" class="b" data-h="up">&uarr; Up</button>
+  <span class="lbl">Remote dir:</span>
+  <button type="button" class="f" data-h="remote-dir">/data/exchange &#9662;</button>
+  <button type="button" class="b" data-h="go">Go / Refresh</button>
+  <button type="button" class="b" data-h="bookmark">&#9733; Bookmark</button>
+  <button type="button" class="b" data-h="unbookmark">Remove bookmark</button>
+</div>
+<button type="button" class="list" data-h="files"><table>
+  <tr><th>Name</th><th>Permissions</th><th>Owner / Group</th><th>Size</th><th>Modified</th></tr>
+  <tr><td><span class="ico" aria-hidden="true"></span>results_run04</td><td>drwxrwxr-x</td><td>user01 / team</td><td></td><td>2026-11-30 16:40</td></tr>
+  <tr><td>data_v2.csv</td><td>-rw-rw-r--</td><td>user01 / team</td><td>48.2 M</td><td>2026-12-02 11:05</td></tr>
+  <tr class="sel"><td>report.pdf</td><td>-rw-r--r--</td><td>user01 / team</td><td>2.1 M</td><td>2026-12-05 14:22</td></tr>
+  <tr><td>notes.txt</td><td>-rw-r--r--</td><td>user02 / team</td><td>2.1 K</td><td>2026-12-06 08:01</td></tr>
+</table></button>
+<div class="row">
+  <span class="lbl">Local folder (download target):</span>
+  <button type="button" class="f" data-h="local"><span class="ico" aria-hidden="true"></span>Downloads &#9662;</button>
+  <button type="button" class="b" data-h="fix">Fix on my PC</button>
+  <button type="button" class="b" data-h="sendback">Send back...</button>
+</div>
+<div class="row">
+  <button type="button" class="b" data-h="download">&darr; Download selected</button>
+  <button type="button" class="b" data-h="upfiles">&uarr; Upload files here</button>
+  <button type="button" class="b" data-h="upfolder">&uarr; Upload folder here</button>
+  <button type="button" class="b" data-h="copypath">Copy path</button>
+  <button type="button" class="b" data-h="chmod">Permissions (chmod)</button>
+  <button type="button" class="b" data-h="rename">Rename / Move</button>
+  <button type="button" class="b" data-h="mkdir">New folder</button>
+  <button type="button" class="b" data-h="delete">Delete</button>
+</div>
+<div class="row">
+  <button type="button" class="info" style="flex:0 0 auto" data-h="progress">Download report.pdf</button>
+  <span class="prog" aria-hidden="true"></span>
+  <span class="lbl" style="font-size:12px">45% &middot; 0.9 M / 2.1 M &middot; 3.4 MB/s</span>
+  <button type="button" class="b" data-h="cancel">Cancel transfer</button>
+  <button type="button" class="b" data-h="clearlog">Clear log</button>
+</div>
+<button type="button" class="log" data-h="log">[11:47:25] $ scp -rC ... user01@server.example.com:'/data/exchange/report.pdf' ~/Downloads<br>[11:47:31] Downloaded 2.1 M in 0:06 (0.4 MB/s)</button>
+</div></div>
+<div class="help" aria-live="polite"><h4>Nothing selected</h4><p>Click a button, field or list above.</p></div>
+</div>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it does</th></tr>
+<tr><td>Account bar</td><td>Choose the account. Add, Edit, Delete, Test connection, Send to several, Run program.</td></tr>
+<tr><td>Menu (top right)</td><td>Settings, Change master password, this manual (<kbd>F1</kbd>), About Hatch.</td></tr>
+<tr><td>Remote dir</td><td>Type or paste a server path, or pick a bookmark, then Go / Refresh. Up goes one level up.</td></tr>
+<tr><td>Bookmarks</td><td>Bookmark saves the current folder in the list; Remove bookmark deletes it.</td></tr>
+<tr><td>File list</td><td>Double-click a folder to open it. <kbd>Ctrl</kbd> or <kbd>Shift</kbd>-click selects several. Click a column title to sort.</td></tr>
+<tr><td>Local folder</td><td>Where downloads are saved on your PC. Next to it: Fix on my PC and Send back (chapter 7).</td></tr>
+<tr><td>Buttons</td><td>Download, Upload files, Upload folder, Copy path, Permissions (chmod), Rename / Move, New folder, Delete.</td></tr>
+<tr><td>Progress</td><td>Percent, size, speed and time left. Cancel transfer stops it.</td></tr>
+<tr><td>Log</td><td>Every command and result in plain words.</td></tr>
+</table></div>
+</div>
+</details>
+
+<details class="ch" id="transfer">
+<summary><span class="num">5</span><h2>Download and upload</h2></summary>
+<div class="body">
+<h3>Download</h3>
+<ol>
+  <li>Open the server folder and select one or more files or folders.</li>
+  <li>Check the Local folder.</li>
+  <li>Click <b>Download selected</b>. Folders are copied with everything inside.</li>
+</ol>
+<h3>Upload</h3>
+<ol>
+  <li>Open the server folder that should receive the files.</li>
+  <li>Click <b>Upload files here</b> (any file type) or <b>Upload folder here</b> (folders only).
+    Or drag files and folders from the file manager onto the list; Hatch asks once before uploading.</li>
+  <li>When it is done, the full server path is already in the clipboard. Paste it with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+</ol>
+<h3>When the file already exists</h3>
+<p>Hatch never overwrites without asking:</p>
+<div class="scroll"><table>
+<tr><th>Choice</th><th>Result</th></tr>
+<tr><td>Overwrite</td><td>Replaces the existing item.</td></tr>
+<tr><td>Skip these</td><td>Copies only items that are not there yet.</td></tr>
+<tr><td>Keep both</td><td>The new copy gets the date and time in its name, for example <code>model_20261207_113501.key</code>.</td></tr>
+<tr><td>Cancel</td><td>Nothing is copied.</td></tr>
+</table></div>
+<h3>Quick transfer (by path)</h3>
+<p>The second tab is for when someone sends you a full path: paste it, choose the local folder,
+click Download. For uploads, add local items to the list, type the server folder, click Upload.</p>
+<p>Downloaded files get your normal permissions on the PC, even if they are open to everyone on the server.</p>
+</div>
+</details>
+
+<details class="ch" id="several">
+<summary><span class="num">6</span><h2>Other PCs and sending to several</h2></summary>
+<div class="body">
+<p>Hatch works with any Linux PC that runs SSH. To add another PC, click <b>Add</b> and enter
+the user name there and the PC's IP address as Server host. Check and accept its fingerprint at the
+first connection (chapter 10).</p>
+<div class="demo">
+<p class="hint">Click any part of the window to see what it does. The data is made up.</p>
+<div class="scrollx"><div class="app" role="group" aria-label="Copy of the Send to several window">
+<div class="tb" aria-hidden="true">Send to several<span class="wc"><i></i><i></i><i></i></span></div>
+<div class="row"><b>1. Send to</b>&nbsp;<span class="muted">(tick the accounts; double-click a target folder to change it, e.g. ~/Desktop)</span></div>
+<div class="row">
+  <span class="lbl">Same folder for all ticked:</span>
+  <button type="button" class="f" data-h="s-same">~/Desktop</button>
+  <button type="button" class="b" data-h="s-apply">Apply</button>
+</div>
+<button type="button" class="list" data-h="s-accounts"><table>
+  <tr><th>Send</th><th>Name</th><th>User @ host</th><th>Target folder on that machine</th></tr>
+  <tr><td>&#9745;</td><td>Alice PC</td><td>alice@192.0.2.21</td><td>~/Desktop</td></tr>
+  <tr><td>&#9745;</td><td>Bob PC</td><td>bob@192.0.2.22</td><td>~/Desktop/incoming</td></tr>
+  <tr><td>&#9744;</td><td>user01 server</td><td>user01@server.example.com</td><td>~</td></tr>
+</table></button>
+<div class="row"><b>2. Items to send</b>&nbsp;<span class="muted">(any file type and folders; you can also drag them here from the file manager)</span></div>
+<div class="row" style="align-items:stretch">
+  <button type="button" class="list" style="margin:0;width:auto;flex:1;padding:6px 8px;display:flex;flex-direction:column;justify-content:flex-start" data-h="s-items">/home/you/report.pdf<br>/home/you/model_run5</button>
+  <span style="display:flex;flex-direction:column;gap:6px">
+    <button type="button" class="b" data-h="s-addfiles">Add files...</button>
+    <button type="button" class="b" data-h="s-addfolder">Add folder...</button>
+    <button type="button" class="b" data-h="s-remove">Remove</button>
+    <button type="button" class="b" data-h="s-clear">Clear</button>
+  </span>
+</div>
+<div class="small">The items go to one account after the other. If one fails, the others are still sent; a summary is shown at the end.</div>
+<div class="row" style="justify-content:flex-end"><button type="button" class="b" data-h="s-cancel">Cancel</button><button type="button" class="b" data-h="s-send">Send</button></div>
+</div></div>
+<div class="help" aria-live="polite"><h4>Nothing selected</h4><p>Click a button, field or list above.</p></div>
+</div>
+<ol>
+  <li>Click <b>Send to several...</b> and tick the accounts that should receive the files.</li>
+  <li>Type the target folder once in <b>Same folder for all ticked</b> (default <code>~/Desktop</code>) and click Apply, or double-click a row to give one person a different folder.</li>
+  <li>Add files or folders with the buttons, or drag them into the list.</li>
+  <li>Click <b>Send</b>. Logins and overwrite questions come first, then the files go to one account after the other.</li>
+</ol>
+<div class="scroll"><table>
+<tr><th>Target folder</th><th>Lands on the other PC in</th></tr>
+<tr><td><code>~/Desktop</code></td><td><code>/home/&lt;their user&gt;/Desktop</code></td></tr>
+<tr><td><code>~</code></td><td><code>/home/&lt;their user&gt;</code></td></tr>
+<tr><td><code>/home/user01/Desktop</code></td><td>exactly this folder, only right for user01</td></tr>
+</table></div>
+<p>If one PC is off or refuses the login, the others still get the files. A summary shows sent,
+failed and skipped per account. Folder names are case-sensitive: <code>Desktop</code>, not <code>desktop</code>.</p>
+</div>
+</details>
+
+<details class="ch" id="fix">
+<summary><span class="num">7</span><h2>Fix on my PC</h2></summary>
+<div class="body">
+<ol>
+  <li>Select one file or folder on the server and click <b>Fix on my PC</b>.</li>
+  <li>Hatch copies it into its own folder, <code>&lt;local folder&gt;/fix_on_my_pc/&lt;account&gt;_&lt;time&gt;</code>, and opens that folder.</li>
+  <li>Work on it with any program on your PC.</li>
+  <li>Click <b>Send back...</b>, choose the copy and a new name. Hatch uploads it next to the original, for example <code>report_fixed.pdf</code>.</li>
+</ol>
+<p>The original on the server is never overwritten. If a file needs others next to it, select their folder instead.</p>
+</div>
+</details>
+
+<details class="ch" id="run">
+<summary><span class="num">8</span><h2>Run a program of the other PC</h2></summary>
+<div class="body">
+<p><b>Run program...</b> starts a program on the other PC with its window on your screen. Type the
+command or pick it from <b>Show installed programs</b>; the last 10 are remembered per account.
+The program keeps running when Hatch is closed.</p>
+<p>By default the program gets limited access: the other PC cannot read your screen or keyboard.
+Some programs do not work that way and end with an error; Hatch then suggests <b>Full access</b>.</p>
+<div class="warn">Tick <b>Full access to this screen</b> only for PCs you trust. While such a
+program runs, that PC can see your screen and keyboard input. The tick is remembered per account.</div>
+<ul>
+  <li>Some desktops, many of them Wayland desktops, cannot limit access. Hatch says so and asks
+  before it starts the program with full access.</li>
+  <li>Both PCs need the program <code>xauth</code>; the other PC also needs <code>X11Forwarding yes</code> in its SSH settings.</li>
+  <li>3D programs are slow this way. It opens a new window; it does not show what is already open there.</li>
+  <li>Programs that ask for a <code>sudo</code> password, and shortcuts (aliases), do not work.</li>
+</ul>
+</div>
+</details>
+
+<details class="ch" id="folders">
+<summary><span class="num">9</span><h2>Folders and permissions on the server</h2></summary>
+<div class="body">
+<div class="scroll"><table>
+<tr><th>You want to</th><th>Do this</th></tr>
+<tr><td>make a new folder</td><td>Open the parent folder, New folder, type the name. Several levels work (<code>run5/input</code>).</td></tr>
+<tr><td>rename or move</td><td>Select one item, Rename / Move, type the new name or a full new path.</td></tr>
+<tr><td>delete</td><td>Select items, Delete, confirm. Deleted files cannot be restored.</td></tr>
+<tr><td>share a folder</td><td>Select it, Permissions (chmod), choose a mode, Apply.</td></tr>
+<tr><td>send someone the path</td><td>Select the item, Copy path, paste.</td></tr>
+</table></div>
+<h3>Permission modes</h3>
+<div class="scroll"><table>
+<tr><th>Mode</th><th>Meaning</th></tr>
+<tr><td><code>777</code></td><td>Everyone on the server can read, change and delete. Only for exchange folders open to all.</td></tr>
+<tr><td><code>775</code></td><td>You and your group can change; others can read.</td></tr>
+<tr><td><code>755</code></td><td>Only you can change; everyone can read.</td></tr>
+<tr><td><code>700</code></td><td>Only you can see and change.</td></tr>
+<tr><td><code>664</code> / <code>644</code></td><td>For files: group can change / only you can change; others read.</td></tr>
+<tr><td><code>g+rwX</code></td><td>Adds read and write for your group; folders stay openable.</td></tr>
+</table></div>
+<p>Hatch refuses chmod on your home folder and on <code>~/.ssh</code>, because that would break your
+login. It asks again when nothing is selected (the whole folder would change), for very high-level
+folders, and for modes that let everyone change files.</p>
+</div>
+</details>
+
+<details class="ch" id="login">
+<summary><span class="num">10</span><h2>Passwords, SSH keys and server identity</h2></summary>
+<div class="body">
+<h3>Remember the server password</h3>
+<p>With <b>Remember</b> ticked, the password is saved encrypted, and only after the login worked.
+A mistyped password is never saved. If it changes on the server you get <i>Wrong password</i>:
+click Edit and enter the new one.</p>
+<h3>Server identity</h3>
+<p>At the first connection Hatch shows the server's fingerprint, its ID card. Compare it once with the server admin
+or the server admin, tick the box and click <b>Trust this server</b>. After that it is checked at every connection.</p>
+<div class="warn">If Hatch says <i>The server's identity has changed</i>, that is normal only after the
+server was replaced. Otherwise someone may be pretending to be the server. Click <b>Check new server
+key...</b>, compare the new fingerprint with the server admin, and only then accept it.</div>
+<h3>Log in with an SSH key</h3>
+<ol>
+  <li>Edit the account, choose <b>Login with: SSH key</b>.</li>
+  <li>Click <b>Generate new key</b>. It gets a random passphrase that Hatch saves encrypted; you never type it.</li>
+  <li>Click <b>Install key on server...</b> and enter your server password once.</li>
+  <li>Click <b>Test login</b>, then <b>Save</b>.</li>
+</ol>
+<p>When an account stops using a key, Hatch offers <b>Clean up</b>: it removes the key from the
+server and deletes the local key file it made. Accept it.</p>
+</div>
+</details>
+
+<details class="ch" id="settings">
+<summary><span class="num">11</span><h2>Top bar button, dock and settings</h2></summary>
+<div class="body">
+<p>Open <b>Menu &gt; Settings</b>:</p>
+<ul>
+  <li><b>Show a Hatch button in the top bar.</b> The button opens Hatch, starts manual mode and copies the last uploaded path. During a transfer it shows <code>&uarr; 1:18</code> or <code>&darr; 1:18</code>, then a green tick or a red cross for 12 seconds. It works even when Hatch is closed. It appears after you log out and in again (on Xorg also <kbd>Alt</kbd>+<kbd>F2</kbd>, <kbd>r</kbd>, <kbd>Enter</kbd>).</li>
+  <li><b>Pin Hatch to the dock / taskbar.</b></li>
+</ul>
+<p>Both need the GNOME desktop (3.32 or newer). On other desktops, right-click Hatch in your
+application menu to pin it to the panel.</p>
+</div>
+</details>
+
+<details class="ch" id="manual-mode">
+<summary><span class="num">12</span><h2>Manual mode in a terminal</h2></summary>
+<div class="body">
+<p>For a quick transfer without the window, or for someone else at your PC who does not know your
+master password. It never reads saved passwords: <code>scp</code> asks for the server password itself,
+once per session (the connection is kept for 10 minutes).</p>
+<p>Start it from the top bar button, by right-clicking Hatch in the app menu, or in a terminal:</p>
+<div class="cmd"><pre>./hatch_manual.sh</pre><button type="button">Copy</button></div>
+<ul>
+  <li>Menu: 1 Download, 2 Upload, 3 List folder, 4 chmod, 5 Shell on server, a Other account, q Quit.</li>
+  <li><code>b1</code>, <code>b2</code> ... are your bookmarks; <code>b1/sub/file</code> works too. <kbd>Tab</kbd> completes local paths.</li>
+  <li>The same safety rules apply: it asks before overwriting, refuses chmod on home and <code>~/.ssh</code>, and checks the server's identity.</li>
+  <li>Keys made by Hatch have a passphrase, so manual mode logs in with the password.</li>
+</ul>
+</div>
+</details>
+
+<details class="ch" id="problems">
+<summary><span class="num">13</span><h2>When something goes wrong</h2></summary>
+<div class="body">
+<p>Every problem is shown in plain words. The original message is under <b>Details</b> and in the log.</p>
+<div class="scroll"><table>
+<tr><th>Message</th><th>Usual cause and what to do</th></tr>
+<tr><td>Wrong password</td><td>Password changed or mistyped: Edit the account.</td></tr>
+<tr><td>The server refused your SSH key</td><td>Key not installed for this user: Edit &gt; Install key on server, or use Password.</td></tr>
+<tr><td>Server name ... was not found</td><td>Typo in the host, or not on the right network or VPN.</td></tr>
+<tr><td>Server ... cannot be reached</td><td>Network or VPN down, or the server is off.</td></tr>
+<tr><td>Not found: ...</td><td>Wrong path (spelling, upper or lower case), or the item was moved or deleted.</td></tr>
+<tr><td>No permission for: ...</td><td>Your user may not read or write there. Ask the folder owner, or use another folder.</td></tr>
+<tr><td>Disk quota exceeded / disk is full</td><td>Delete old data first.</td></tr>
+<tr><td>The connection to the server was lost</td><td>Try again; a partly copied file may be left.</td></tr>
+<tr><td>The server's identity has changed</td><td>See chapter 10. Check with the server admin first.</td></tr>
+<tr><td>Missing: sshpass ... (installer)</td><td>Let the installer run the shown command, or run it yourself (chapter 2).</td></tr>
+<tr><td>Top bar button does not appear</td><td>Log out and in again. Check that extensions are switched on in the Extensions app.</td></tr>
+</table></div>
+<p>If Hatch itself hits an unexpected error, it shows a message instead of closing and writes a
+report to <code>~/.config/hatch/error.log</code>. Send that file to whoever maintains Hatch.</p>
+</div>
+</details>
+
+<details class="ch" id="security">
+<summary><span class="num">14</span><h2>How your data is protected</h2></summary>
+<div class="body">
+<ul>
+  <li>Saved passwords and key passphrases are encrypted (AES-256, key made from your master password with 600 000 rounds) and protected against changes. Each one only opens for its own account and server. The settings file can only be read by you.</li>
+  <li>Passwords never appear in the log, in error messages, in the list of running programs or in their environment.</li>
+  <li>Hatch locks after 15 minutes without use and asks for the master password again.</li>
+  <li>File names are read exactly. A name with control characters (for example a line break) is shown with escapes like <code>\x0a</code>, and Hatch does not act on it, so it cannot hit the wrong file. Rename such files on the server in a terminal.</li>
+  <li>Hatch only talks to servers whose identity you accepted.</li>
+  <li>It asks before overwriting files and before risky permission changes.</li>
+  <li>The install package contains nothing personal: each user adds their own accounts.</li>
+</ul>
+</div>
+</details>
+
+<details class="ch" id="faq">
+<summary><span class="num">15</span><h2>Questions</h2></summary>
+<div class="body">
+<div class="scroll"><table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>I forgot the master password.</td><td>Delete <code>~/.config/hatch/config.json</code>, start again and add your accounts again.</td></tr>
+<tr><td>Can I use several users or servers?</td><td>Yes. Add one account each and switch with the Account list.</td></tr>
+<tr><td>I cannot select a file to upload.</td><td>You are in Upload folder here (folders only). Use Upload files here, or drag the file in.</td></tr>
+<tr><td>Where is the file I uploaded?</td><td>The full path is in the log and in the clipboard.</td></tr>
+<tr><td>Can someone else use Hatch on my PC?</td><td>Yes, with manual mode. They type their own server password; your saved passwords stay locked.</td></tr>
+<tr><td>Which version do I have?</td><td>Window title, Menu &gt; About Hatch, or <code>./hatch.py --version</code>.</td></tr>
+<tr><td>Hatch asks for a new master password after an update.</td><td>Passwords saved by a version before 3.0.0 cannot be read. Hatch asks first; Cancel quits and changes nothing. With OK it keeps a copy of your old settings as <code>~/.config/hatch/config.json.before-3.0.0</code>, keeps your accounts and bookmarks, and you enter each server password again with <b>Edit</b>.</td></tr>
+</table></div>
+</div>
+</details>
+
+<details class="ch" id="files">
+<summary><span class="num">16</span><h2>Files, updates and uninstall</h2></summary>
+<div class="body">
+<div class="scroll"><table>
+<tr><th>Path</th><th>What</th></tr>
+<tr><td><code>~/.config/hatch/config.json</code></td><td>Accounts, bookmarks, encrypted passwords (only you can read it).</td></tr>
+<tr><td><code>~/.config/hatch/last_uploaded.txt</code></td><td>Server paths of the last upload.</td></tr>
+<tr><td><code>~/.config/hatch/error.log</code></td><td>Reports of unexpected errors.</td></tr>
+<tr><td><code>~/.ssh/hatch_*</code></td><td>SSH keys made by Hatch.</td></tr>
+</table></div>
+<h3>Update</h3>
+<p>Replace the Hatch folder with the new version and run <code>./install.sh</code> again. Your
+settings stay. Versions are numbered MAJOR.MINOR.PATCH: a new first number means something changed
+that you may need to act on; the changes are listed in <code>CHANGELOG.md</code>.</p>
+<h3>Uninstall</h3>
+<div class="cmd"><pre>./uninstall.sh</pre><button type="button">Copy</button></div>
+<p>It removes the menu entry, icons, top bar button and dock pin, and asks before deleting your
+settings. Remove keys from the server first: Edit account, switch to Password, Clean up.</p>
+</div>
+</details>
+
+<footer>Hatch manual. Opens from the Hatch menu or with <kbd>F1</kbd>.</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  var chapters = Array.prototype.slice.call(document.querySelectorAll("details.ch"));
+  var toc = document.getElementById("toc");
+  chapters.forEach(function (d) {
+    var li = document.createElement("li"), a = document.createElement("a");
+    a.href = "#" + d.id;
+    a.textContent = d.querySelector("h2").textContent;
+    li.appendChild(a);
+    toc.appendChild(li);
+  });
+  function openHash() {
+    var d = location.hash && document.getElementById(location.hash.slice(1));
+    if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); }
+  }
+  window.addEventListener("hashchange", openHash);
+  openHash();
+  document.getElementById("openAll").onclick = function () { chapters.forEach(function (d) { d.open = true; }); };
+  document.getElementById("closeAll").onclick = function () { chapters.forEach(function (d) { d.open = false; }); };
+
+  var root = document.documentElement;
+  try { var t = localStorage.getItem("hatch-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  document.getElementById("theme").onclick = function () {
+    var dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("hatch-theme", root.dataset.theme); } catch (e) {}
+  };
+
+  document.querySelectorAll(".cmd button").forEach(function (b) {
+    b.onclick = function () {
+      var text = b.parentNode.querySelector("pre").textContent;
+      function done() { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    };
+  });
+
+
+  // Copies of the windows: clicking a part shows what it does in the panel below
+  var HELP = {"account": ["Account list", "Choose which account (user and server) Hatch works with. Everything below uses this account.", "first"], "add": ["Add", "Add a new account: another user, another server or another Linux PC.", "first"], "edit": ["Edit", "Change the selected account: password, SSH key, start folder. Use it when the server password changed.", "login"], "delete-acc": ["Delete (account)", "Remove the selected account from Hatch. If it used a key made by Hatch, Hatch offers to remove that key from the server too.", "login"], "test": ["Test connection", "Logs in once and tells you whether user, host and password or key work.", "problems"], "several": ["Send to several...", "Send the same files to several accounts at once, each into its own folder.", "several"], "run": ["Run program...", "Start a program of the other PC with its window on your screen. By default it cannot read your screen or keyboard; Full access is only for PCs you trust.", "run"], "acc-info": ["Account line", "Shows who you are logged in as and whether the password is saved (encrypted) or asked each time.", "login"], "menu": ["Menu", "Settings (top bar button, dock pin), Change master password, User manual (F1) and About Hatch.", "settings"], "tab-remote": ["Remote files tab", "Browse the server folder, select items and use the buttons below.", "window"], "tab-quick": ["Quick transfer tab", "For when someone sends you a full path: paste it and download, or add local items and upload them to a typed folder.", "transfer"], "up": ["Up", "Go one folder up on the server.", "window"], "remote-dir": ["Remote dir", "Type or paste a server path and press Enter, or pick a bookmark from the list. ~ is your home folder there.", "window"], "go": ["Go / Refresh", "Open the typed folder, or reload the list.", "window"], "bookmark": ["Bookmark", "Save the current server folder in the Remote dir list for later.", "window"], "unbookmark": ["Remove bookmark", "Delete the current folder from the bookmark list.", "window"], "files": ["File list", "The server folder. Double-click a folder to open it. Ctrl or Shift-click selects several. Click a column title to sort. Drag files from the file manager here to upload them.", "window"], "local": ["Local folder", "Where downloads are saved on your PC.", "transfer"], "fix": ["Fix on my PC", "Copies the selected item into its own local folder and opens it, so you can work on it with any program.", "fix"], "sendback": ["Send back...", "Uploads a fixed copy next to the original under a new name. The original is never overwritten.", "fix"], "download": ["Download selected", "Copies the selected files and folders to the Local folder. Asks before overwriting anything.", "transfer"], "upfiles": ["Upload files here", "Choose files on your PC (any type) and upload them into the open server folder.", "transfer"], "upfolder": ["Upload folder here", "Choose whole folders to upload. In that window files are greyed out.", "transfer"], "copypath": ["Copy path", "Copies the full server path of the selected items (or of this folder), ready to paste into an e-mail or chat.", "folders"], "chmod": ["Permissions (chmod)", "Change who may read or change the selected items. The window explains each mode; risky changes are refused or asked twice.", "folders"], "rename": ["Rename / Move", "Give the selected item a new name, or a full new path to move it.", "folders"], "mkdir": ["New folder", "Make a folder in the open server folder. Several levels at once work, e.g. run5/input.", "folders"], "delete": ["Delete", "Deletes the selected items on the server after you confirm. They cannot be restored.", "folders"], "progress": ["Progress", "What is running now, with percent, size, speed and time left. The top bar button shows the same.", "transfer"], "cancel": ["Cancel transfer", "Stops the running transfer. A partly copied file may be left.", "transfer"], "clearlog": ["Clear log", "Empties the log below.", "window"], "log": ["Log", "Every command and its result in plain words. Passwords never appear here.", "problems"], "a-name": ["Name (display)", "Any name for the account list.", "first"], "a-user": ["User", "Your user name on the server. Letters, digits, . _ and - only.", "first"], "a-host": ["Server host", "The server name or IP address, e.g. server.example.com or 192.0.2.21.", "first"], "a-dir": ["Start directory", "Optional: the server folder that opens first.", "first"], "a-pw": ["Login with: Password", "Log in with your server password. Leave the password empty to be asked each time.", "login"], "a-key": ["Login with: SSH key", "Log in with a key instead; after installing it no password is needed. Switching on enables the key fields below.", "login"], "a-password": ["Password", "Your server password. Saved encrypted, and only after a login worked.", "login"], "a-show": ["show", "Show the typed password in clear text, to check it.", "login"], "a-keyfile": ["Key file", "The private key file (not the .pub file).", "login"], "a-browse": ["Browse...", "Choose an existing private key.", "login"], "a-gen": ["Generate new key", "Makes a new key in ~/.ssh with a random passphrase that Hatch saves encrypted.", "login"], "a-pass": ["Key passphrase", "Only if your own key has a passphrase. Saved encrypted.", "login"], "a-install": ["Install key on server...", "Copies the key to the server. Asks for your server password once.", "login"], "a-test": ["Test login", "Tries the login with what you typed, before saving.", "login"], "a-cancel": ["Cancel", "Close without saving.", "first"], "a-save": ["Save", "Save the account.", "first"], "s-same": ["Same folder for all ticked", "One target folder for every ticked account. ~ means each person's own home folder.", "several"], "s-apply": ["Apply", "Puts the folder from the field into every ticked row.", "several"], "s-accounts": ["Accounts", "Tick who gets the files. Double-click a target folder to give one person a different one. Folders are remembered per account.", "several"], "s-items": ["Items to send", "The files and folders that will be sent. Drag more in from the file manager.", "several"], "s-addfiles": ["Add files...", "Choose files on your PC.", "several"], "s-addfolder": ["Add folder...", "Choose folders on your PC.", "several"], "s-remove": ["Remove", "Take the selected item off the list.", "several"], "s-clear": ["Clear", "Empty the list.", "several"], "s-cancel": ["Cancel", "Close without sending.", "several"], "s-send": ["Send", "Logs in to every ticked account first, asks about existing files, then sends to one after the other. A summary follows.", "several"]};
+  document.querySelectorAll(".demo").forEach(function (demo) {
+    var panel = demo.querySelector(".help");
+    demo.querySelectorAll("[data-h]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var h = HELP[el.dataset.h];
+        if (!h) return;
+        demo.querySelectorAll(".picked").forEach(function (x) { x.classList.remove("picked"); });
+        el.classList.add("picked");
+        panel.innerHTML = "";
+        var t = document.createElement("h4"), p = document.createElement("p"), a = document.createElement("a");
+        t.textContent = h[0];
+        p.textContent = h[1] + " ";
+        a.href = "#" + h[2];
+        a.textContent = "More in: " + document.querySelector("#" + h[2] + " h2").textContent;
+        p.appendChild(a);
+        panel.appendChild(t); panel.appendChild(p);
+      });
+    });
+  });
+  var q = document.getElementById("q");
+  q.addEventListener("input", function () {
+    var term = q.value.trim().toLowerCase();
+    chapters.forEach(function (d, i) {
+      var hit = !term || d.textContent.toLowerCase().indexOf(term) !== -1;
+      d.classList.toggle("hidden", !hit);
+      toc.children[i].classList.toggle("hidden", !hit);
+      if (term && hit) d.open = true;
+    });
+  });
+})();
+</script>
+</body>
+</html>

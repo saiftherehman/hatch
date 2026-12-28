@@ -1,0 +1,30 @@
+# Changelog
+
+Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
+
+## 3.0.0 (2026-12-29)
+- First public release. GPL-3.0-or-later, with an added term (section 7(b)) that copies and
+  changed versions keep the credit "Hatch, created by saiftherehman". The name "Hatch" and the
+  logo are not covered by the licence.
+- Window tool: download, upload (any file type, whole folders, drag and drop), list, chmod,
+  rename / move, new folder, delete. Asks Overwrite / Skip / Keep both before anything is replaced.
+- Send to several accounts at once, each into its own folder, with a summary per account.
+- Fix on my PC: copy a remote item here, work on it, send it back under a new name.
+- Run a program of the other PC with its window on this screen. Limited access by default (the
+  other PC cannot read this screen or keyboard); *Full access* (`ssh -Y`) is a tick per account.
+- Passwords and key passphrases are saved encrypted (AES-256, PBKDF2 600 000 iterations, HMAC
+  check) behind a master password of at least 10 characters. Settings from versions before 3.0.0
+  keep their accounts and bookmarks, but the passwords have to be entered again; Hatch asks
+  first and keeps a copy of the old file (`config.json.before-3.0.0`).
+- Each saved secret is tied to its account (user, host, field); one copied elsewhere does not
+  open. The master password and server passwords reach openssl and sshpass through pipes, never
+  the environment. Hatch locks after 15 minutes without use and asks for the master password.
+- The file list keeps every name exact (spaces at the start, tabs, newlines) and does not act on
+  names with control characters, so an action cannot hit the wrong item.
+- chmod starts at 775 with Recursive off.
+- SSH keys: generate (random passphrase, saved encrypted), install on the server, test, clean up.
+- Manual mode in a terminal, without the master password.
+- Optional top bar button for GNOME 3.32 to 50 and dock pin (*Settings...*).
+- Installer for apt, dnf, yum, zypper and pacman systems, tested in seven distro containers
+  (`tests/test-distros.sh`). `make_package.sh` builds a tarball that stores no user names.
+- User manual as one offline HTML page with clickable copies of the main windows (F1).
