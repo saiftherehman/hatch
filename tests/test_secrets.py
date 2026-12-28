@@ -2,14 +2,17 @@
 """Saved secrets: encrypt / decrypt, wrong master, changed data, master change and settings
 from versions before 3.0.0. Runs against a temporary home folder.
 Run: python3 tests/test_secrets.py"""
+import atexit
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 import unittest
 
 HOME = tempfile.mkdtemp(prefix="hatch-test-")
 os.environ["HOME"] = HOME                   # CONFIG_DIR is read when hatch.py is loaded
+atexit.register(shutil.rmtree, os.environ["HOME"], True)
 spec = importlib.util.spec_from_file_location(
     "hatch", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hatch.py"))
 hatch = importlib.util.module_from_spec(spec)

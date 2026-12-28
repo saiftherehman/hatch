@@ -322,6 +322,14 @@ EXIST_SCRIPT = ('printf "%s\\0" ' + LIST_MARK + '; for p do '
                 'if [ -e "$p" ] || [ -L "$p" ]; then printf "%s\\0" "$p"; fi; done')
 
 
+KIND_SCRIPT = ('printf "%s\\0" ' + LIST_MARK + '; for p do '
+               'if [ -d "$p" ] && [ ! -L "$p" ]; then k=d; '
+               'elif [ -e "$p" ] || [ -L "$p" ]; then k=f; else k=-; fi; printf "%s\\0" "$k"; done')
+# -n never replaces; mv -n can still exit 0 without moving, so the source must be gone
+MOVE_SCRIPT = ('mv -n -- "$1" "$2" && if [ -e "$1" ] || [ -L "$1" ]; then '
+               'echo "not moved: the target exists" >&2; exit 1; fi')
+
+
 def list_command(path):
     return "sh -c {} hatch {}".format(shlex.quote(LIST_SCRIPT), rquote(path))
 
@@ -329,6 +337,39 @@ def list_command(path):
 def existing_command(paths):
     return "sh -c {} hatch {}".format(shlex.quote(EXIST_SCRIPT),
                                       " ".join(rquote(p) for p in paths))
+
+
+def kinds_command(paths):
+    """For each path: d = folder, f = something else that exists, - = nothing there."""
+    return "sh -c {} hatch {}".format(shlex.quote(KIND_SCRIPT),
+                                      " ".join(rquote(p) for p in paths))
+
+
+def parse_kinds(out, count):
+    kinds = after_mark(out)
+    if len(kinds) != count or any(k not in ("d", "f", "-") for k in kinds):
+        raise ValueError("unexpected answer from the server")
+    return kinds
+
+
+def move_command(src, dst):
+    return "sh -c {} hatch {} {}".format(shlex.quote(MOVE_SCRIPT), rquote(src), rquote(dst))
+
+
+def plan_move(src, dst, kind_dst, kind_inside):
+    """What Rename / Move does: ("move", ""), ("ask", question) or ("refuse", reason).
+    kind_dst: what is at dst; kind_inside: what is at dst/<name of src> (d, f or -)."""
+    name = src.rstrip("/").rsplit("/", 1)[-1]
+    if kind_dst == "d":
+        if kind_inside != "-":
+            return ("refuse", "The folder {} already contains '{}'. Rename / Move never "
+                              "replaces anything: choose another name, or delete the other "
+                              "item first.".format(dst, name))
+        return ("ask", "{} is a folder. Move '{}' into it?".format(dst, name))
+    if kind_dst == "f":
+        return ("refuse", "{} already exists. Rename / Move never replaces anything: choose "
+                          "another name, or delete the other item first.".format(dst))
+    return ("move", "")
 
 
 def odd_name(name):
@@ -3387,16 +3428,39 @@ class MainWindow(Gtk.Window):
         src = rjoin(self.cwd, sel[0][0])
         dst = ask_text(self, "Rename / Move",
                        "New name or full path for:\n" + src, default=src)
-        if dst and dst.strip() and dst.strip() != src:
-            dst = rjoin(self.cwd, dst.strip())
-            self.ssh("Move", "mv {} {}".format(rquote(src), rquote(dst)), self.after_change)
+        # the name exactly as typed: spaces at the start or end are part of it
+        if not dst or not dst.strip() or dst == src:
+            return
+        if not (dst == "~" or dst.startswith("~/")):
+            dst = rjoin(self.cwd, dst)
+        a, pw = self.credentials()
+        if a is None:
+            return
+        inside = rjoin(dst, src.rstrip("/").rsplit("/", 1)[-1])
+        argv, env = self.build_cmd(pw, ["ssh"] + auth_opts(a, pw) +
+                                   ["{}@{}".format(a["user"], a["host"]),
+                                    kinds_command([dst, inside])], a)
+        rc, out = run_wait(self, argv, env, "Checking the server ...")
+        try:
+            kind_dst, kind_inside = parse_kinds(out, 2) if rc == 0 else (None, None)
+        except ValueError:
+            kind_dst = None
+        if kind_dst is None:
+            head, adv, act = explain(rc or 1, out, a)
+            return problem_dialog(self, "Rename / Move", head, adv, out, act, a["host"])
+        action, text = plan_move(src, dst, kind_dst, kind_inside)
+        if action == "refuse":
+            return err_dialog(self, "Not moved.", text)
+        if action == "ask" and not confirm(self, "Move into the folder?", text):
+            return
+        self.ssh("Move", move_command(src, dst), self.after_change)
 
     def on_mkdir(self, b):
         if not self.need_cwd():
             return
         name = ask_text(self, "New folder", "Folder name (in {}):".format(self.cwd))
-        if name and name.strip():
-            p = rjoin(self.cwd, name.strip())
+        if name and name.strip():                   # used exactly as typed
+            p = rjoin(self.cwd, name)
             self.ssh("mkdir", "mkdir -p {}".format(rquote(p)), self.after_change)
 
     def on_delete(self, b):
@@ -3654,7 +3718,7 @@ class App(Gtk.Application):
             save_config(cfg)
         if has_old_secrets(cfg):
             if not confirm(None, "Passwords saved by an older version cannot be read.",
-                           "Hatch 3.0.0 keeps your accounts and bookmarks. You create a new "
+                           "Hatch keeps your accounts and bookmarks. You create a new "
                            "master password, then enter each server password and key "
                            "passphrase again with 'Edit'.\n\nA copy of your current settings "
                            "is kept as {}.\n\nOK = continue. Cancel = quit, nothing is "
