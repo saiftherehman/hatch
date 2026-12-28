@@ -2,8 +2,16 @@
 
 Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
 
+## 3.0.1 (2026-12-29)
+- First public release.
+- Rename / Move never replaces an existing item. Before it moves, Hatch checks the target: a
+  name that is taken is refused, and an existing folder asks before the item is moved into it
+  (refused if the folder already holds that name). The move runs as `mv -n` and is checked.
+- Rename / Move and New folder use the name exactly as typed, so a name ending in a space no
+  longer turns into a different, existing name.
+
 ## 3.0.0 (2026-12-29)
-- First public release. GPL-3.0-or-later, with an added term (section 7(b)) that copies and
+- Licence GPL-3.0-or-later, with an added term (section 7(b)) that copies and
   changed versions keep the credit "Hatch, created by saiftherehman". The name "Hatch" and the
   logo are not covered by the licence.
 - Window tool: download, upload (any file type, whole folders, drag and drop), list, chmod,

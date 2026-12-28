@@ -2,13 +2,16 @@
 """Run program: ssh X11 options, the check whether this screen allows limited access, and the
 explanations shown when a program fails. Runs against a temporary home folder.
 Run: python3 tests/test_run_program.py"""
+import atexit
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 import unittest
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="hatch-test-")
+atexit.register(shutil.rmtree, os.environ["HOME"], True)
 spec = importlib.util.spec_from_file_location(
     "hatch", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hatch.py"))
 hatch = importlib.util.module_from_spec(spec)

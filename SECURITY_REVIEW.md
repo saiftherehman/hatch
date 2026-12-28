@@ -1,7 +1,7 @@
 # Security review: Hatch
 
 Scope: `hatch.py`, `hatch.sh`, `hatch_manual.sh`, `install.sh`, `uninstall.sh`, the GNOME top bar
-extension in `gnome-extension/`, and the files Hatch writes. Version 3.0.0.
+extension in `gnome-extension/`, and the files Hatch writes. Version 3.0.1.
 
 ## How Hatch protects you
 
@@ -15,7 +15,7 @@ extension in `gnome-extension/`, and the files Hatch writes. Version 3.0.0.
 | Generated SSH keys | ed25519 with a random 32-character passphrase, typed into ssh-keygen through a terminal (never on the command line) and saved encrypted. | key needs the passphrase; the saved one opens it, a wrong one does not; no plain passphrase in the config |
 | Stale keys | When an account stops using a key (edit or delete), *Clean up* removes it from the server's `authorized_keys` (backup `authorized_keys.bak_hatch`) and deletes the local file if Hatch made it. | sample `authorized_keys`: only that key removed, others kept, mode 600, also when it was the only line |
 | chmod | Default mode 775 with *Recursive* off (window and manual mode). Refuses the home folder (recursive or world-writable) and `~/.ssh`. Asks again when nothing is selected (whole folder), for very high-level folders and for world-writable modes, and says what the mode means. Modes must look like `775`, `0644` or `g+rwX`, in the window and in manual mode. | home and `.ssh` refused, project folders asked, `777 *` rejected |
-| Overwriting | Before an upload (server check) or download (local check): *Overwrite / Skip these / Keep both*. Keep both adds the date and time to the new copy. Same in manual mode. | all three choices build the right commands |
+| Overwriting | Before an upload (server check) or download (local check): *Overwrite / Skip these / Keep both*. Keep both adds the date and time to the new copy. Same in manual mode. *Rename / Move* never replaces: it checks the target first (an existing name is refused; an existing folder asks before moving into it, and is refused if it already holds that name), then runs `mv -n` and checks the source is gone. Names are used exactly as typed, spaces included. | all three choices build the right commands; rename onto an existing file, into a folder that holds the same name, and a name ending in a space: nothing replaced |
 | User and host fields | Must match `^[A-Za-z0-9_.][A-Za-z0-9_.-]*$`, checked on Save, before every connection and in manual mode, so a value like `-oProxyCommand=...` can never reach ssh as an option. | `-oProxyCommand=...` and names with spaces or `;` rejected |
 | Password prompts | A line containing "password" or "passphrase" and ending in `:` is answered, but only before the first progress line, and only after the server's identity was checked. | sample prompts; a stand-in transfer still logs in |
 | File list | The server lists the folder with `find -printf` and NUL separators, behind a marker line, through `sh -c` (same commands whatever the login shell is). Names come back exactly, including spaces at the start, tabs and newlines, and text a login script prints is skipped. Names with control characters or bytes that are not valid text are shown escaped and Hatch refuses to act on them; a folder whose path has control characters is not opened. The overwrite check before uploads works the same way. | real server, bash and tcsh login shells, login banner, 11 unusual names: all exact, " data.txt" and "data.txt" kept apart, 5 odd names marked, a folder named with a newline refused |
