@@ -9,9 +9,9 @@
 set -u
 HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 IMAGES=("$@")
-[ ${#IMAGES[@]} -eq 0 ] && IMAGES=(ubuntu:22.04 ubuntu:24.04 debian:12 fedora:41 rockylinux:8
+[ ${#IMAGES[@]} -eq 0 ] && IMAGES=(ubuntu:22.04 ubuntu:24.04 debian:12 debian:13 fedora:41 rockylinux:8
                                    opensuse/leap:15.6 archlinux:latest)
-TIMEOUT=900        # seconds per distro (package downloads)
+TIMEOUT=1800       # seconds per distro (package downloads)
 
 # Runs inside the container as root. The project is mounted read-only at /src.
 read -r -d '' INSIDE <<'EOF'

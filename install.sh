@@ -125,6 +125,40 @@ touch "$ICONS"
 
 command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" 2>/dev/null
 touch "$APPS"
+
+# Top bar button: the link Hatch made (Settings...) may point to an older Hatch folder.
+# Point it to this folder, keeping the GNOME variant that was chosen. Only an absolute link
+# ending in gnome-extension/<variant>/hatch@local counts as Hatch's; others are left alone.
+link="$HOME/.local/share/gnome-shell/extensions/hatch@local"
+relink=
+if [ -L "$link" ]; then
+    old="$(readlink "$link")"
+    variant=
+    [[ "$old" =~ ^/.*/gnome-extension/(gnome-[0-9.-]+)/hatch@local$ ]] && variant="${BASH_REMATCH[1]}"
+    case "$variant" in
+        gnome-3) variant=gnome-3.32-44 ;;    # names used by 2.0.0
+        gnome-45) variant=gnome-45-50 ;;
+    esac
+    new="$HERE/gnome-extension/$variant/hatch@local"
+    if [ -z "$variant" ] || [ "$old" = "$new" ]; then
+        :
+    elif [ -d "$new" ]; then
+        ln -sfn "$new" "$link" && relink=moved
+    else
+        relink=failed
+    fi
+fi
+
 echo "Done. Open it from Activities (type 'hatch') or Applications > Internet > Hatch."
-echo "First start: create a master password, then add your server account."
-echo "Top bar button and dock pin: Settings... in the Hatch window."
+if [ -f "$HOME/.config/hatch/config.json" ]; then
+    echo "Your settings, accounts and saved passwords in ~/.config/hatch were kept."
+else
+    echo "First start: create a master password, then add your server account."
+fi
+if [ "$relink" = moved ]; then
+    echo "Top bar button now uses this folder; it shows the new version after you log out and in."
+elif [ "$relink" = failed ]; then
+    echo "Top bar button: turn it off and on in Settings... to use this version."
+else
+    echo "Top bar button and dock pin: Settings... in the Hatch window."
+fi
