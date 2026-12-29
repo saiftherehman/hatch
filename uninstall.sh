@@ -10,12 +10,16 @@ rm -f "$ICONS/scalable/apps/hatch.svg" "$ICONS/symbolic/apps/hatch-symbolic.svg"
 # top bar button (only if it is the link Hatch made) and dock pin
 link="$HOME/.local/share/gnome-shell/extensions/hatch@local"
 [ -L "$link" ] && rm -f "$link"
+# an answer that is not a list (empty, no GNOME) is skipped quietly; unchanged lists are not written
 for key in enabled-extensions favorite-apps; do
     cur="$(gsettings get org.gnome.shell "$key" 2>/dev/null)" || continue
     new="$(python3 -c 'import ast, sys
 items = ast.literal_eval(sys.argv[1].replace("@as ", ""))
-print([x for x in items if x not in ("hatch@local", "local.Hatch.desktop")])' "$cur")" &&
-        [ "$new" != "$cur" ] && gsettings set org.gnome.shell "$key" "$new"
+new = [x for x in items if x not in ("hatch@local", "local.Hatch.desktop")]
+if new == items:
+    sys.exit(1)
+print(new)' "$cur" 2>/dev/null)" &&
+        gsettings set org.gnome.shell "$key" "$new"
 done
 echo "Menu entry, icons, top bar button and dock pin removed."
 if [ -d "$HOME/.config/hatch" ]; then

@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
 
+## 3.0.3 (2026-12-29)
+- uninstall.sh no longer prints a Python error when gsettings gives no list (for example an
+  empty answer); it skips that list. It also leaves the GNOME lists alone when Hatch is not in
+  them, instead of writing the same value back.
+
 ## 3.0.2 (2026-12-29)
 - install.sh on an upgrade points the top bar button to the new Hatch folder, keeping its GNOME
   variant. Before, the button stayed broken until it was turned off and on in Settings. A link
@@ -11,7 +16,6 @@ Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
 - The distro test also runs on Debian 13.
 
 ## 3.0.1 (2026-12-29)
-- First public release.
 - Rename / Move never replaces an existing item. Before it moves, Hatch checks the target: a
   name that is taken is refused, and an existing folder asks before the item is moved into it
   (refused if the folder already holds that name). The move runs as `mv -n` and is checked.
