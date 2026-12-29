@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
 
+## 3.0.2 (2026-12-29)
+- install.sh on an upgrade points the top bar button to the new Hatch folder, keeping its GNOME
+  variant. Before, the button stayed broken until it was turned off and on in Settings. A link
+  that does not look like Hatch's is left alone; if it cannot be moved, install.sh says so.
+- install.sh says your settings were kept when they exist, and shows the first-start text only
+  on a new install.
+- The distro test also runs on Debian 13.
+
 ## 3.0.1 (2026-12-29)
 - First public release.
 - Rename / Move never replaces an existing item. Before it moves, Hatch checks the target: a
