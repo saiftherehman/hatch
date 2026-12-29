@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """install.sh on an upgrade: the top bar link is pointed to the new folder (keeping its GNOME
 variant), other links and folders are left alone, and the last lines tell a first start from an
-upgrade. Runs install.sh with a temporary HOME. Run: python3 tests/test_install.py"""
+upgrade. uninstall.sh takes only Hatch out of the GNOME lists and stays quiet when gsettings gives
+no list. Runs both with a temporary HOME. Run: python3 tests/test_install.py"""
 import os
 import subprocess
 import tempfile
@@ -95,6 +96,51 @@ class Install(unittest.TestCase):
         out = self.install()
         self.assertIn("were kept", out)
         self.assertNotIn("First start", out)
+
+
+# gsettings stand-in: "get" prints the answer file, every call is logged
+GSETTINGS = """#!/bin/sh
+echo "$@" >> "$HOME/gsettings.log"
+[ "$1" = get ] && cat "$HOME/answer"
+exit 0
+"""
+
+
+class Uninstall(unittest.TestCase):
+    def setUp(self):
+        self.home = tempfile.mkdtemp(prefix="hatch-uninstall-")
+        bin_dir = os.path.join(self.home, "bin")
+        os.makedirs(bin_dir)
+        with open(os.path.join(bin_dir, "gsettings"), "w") as f:
+            f.write(GSETTINGS)
+        os.chmod(os.path.join(bin_dir, "gsettings"), 0o755)
+        self.env = dict(os.environ, HOME=self.home, PATH=bin_dir + os.pathsep + os.environ["PATH"])
+
+    def uninstall(self, answer):
+        with open(os.path.join(self.home, "answer"), "w") as f:
+            f.write(answer)
+        p = subprocess.run([os.path.join(HERE, "uninstall.sh")], env=self.env,
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out = p.stdout.decode(errors="replace")
+        self.assertEqual(p.returncode, 0, out)
+        with open(os.path.join(self.home, "gsettings.log")) as f:
+            sets = [line for line in f.read().splitlines() if line.startswith("set ")]
+        return out, sets
+
+    def test_empty_answer_is_quiet(self):
+        out, sets = self.uninstall("")
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(sets, [])
+
+    def test_only_hatch_removed(self):
+        out, sets = self.uninstall("['other@x', 'hatch@local', 'local.Hatch.desktop', 'b.desktop']\n")
+        self.assertEqual(sets, [
+            "set org.gnome.shell enabled-extensions ['other@x', 'b.desktop']",
+            "set org.gnome.shell favorite-apps ['other@x', 'b.desktop']"])
+
+    def test_empty_list_unchanged(self):
+        out, sets = self.uninstall("@as []\n")
+        self.assertEqual(sets, [])
 
 
 if __name__ == "__main__":

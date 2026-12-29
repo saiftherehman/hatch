@@ -1,7 +1,7 @@
 # Security review: Hatch
 
 Scope: `hatch.py`, `hatch.sh`, `hatch_manual.sh`, `install.sh`, `uninstall.sh`, the GNOME top bar
-extension in `gnome-extension/`, and the files Hatch writes. Version 3.0.2.
+extension in `gnome-extension/`, and the files Hatch writes. Version 3.0.3.
 
 ## How Hatch protects you
 
