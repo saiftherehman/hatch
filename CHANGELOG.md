@@ -2,6 +2,9 @@
 
 Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
 
+## Unreleased
+- hatch_manual.sh passes shellcheck (tidy-ups, no change in behavior).
+
 ## 3.0.3 (2026-12-29)
 - uninstall.sh no longer prints a Python error when gsettings gives no list (for example an
   empty answer); it skips that list. It also leaves the GNOME lists alone when Hatch is not in

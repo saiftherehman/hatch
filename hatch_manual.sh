@@ -66,6 +66,7 @@ MODE_RE='^([0-7]{3,4}|[ugoa]*[-+=][rwxXst]*(,[ugoa]*[-+=][rwxXst]*)*)$'
 rq() {
     local p="$1" pre=""
     if [ "$p" = "~" ]; then echo "~"; return; fi
+    # shellcheck disable=SC2088  # a literal ~ for the server's shell
     if [ "${p:0:2}" = "~/" ]; then pre="~/"; p="${p:2}"; fi
     printf "%s'%s'" "$pre" "${p//\'/\'\\\'\'}"
 }
@@ -93,7 +94,7 @@ pick_account() {
     echo "${B}Account:${N}"
     local i=1
     for a in "${ACCS[@]}"; do
-        IFS=$'\t' read -r u h d k <<<"$a"
+        IFS=$'\t' read -r u h _ k <<<"$a"
         printf "  %d) %s@%s%s\n" "$i" "$u" "$h" "$([ "$k" != "-" ] && echo "   (SSH key)")"
         i=$((i + 1))
     done
@@ -126,7 +127,7 @@ pick_account() {
     if [ -n "$KEY_" ]; then
         if [ ! -f "$KEY_" ]; then
             echo "${R}SSH key file not found: $KEY_  - using password login instead.${N}"
-        elif ! DISPLAY= SSH_ASKPASS= ssh-keygen -y -P "" -f "$KEY_" >/dev/null 2>&1 </dev/null; then
+        elif ! DISPLAY='' SSH_ASKPASS='' ssh-keygen -y -P "" -f "$KEY_" >/dev/null 2>&1 </dev/null; then
             # protected key (random passphrase kept encrypted by the window tool): manual
             # mode reads no secrets, so it logs in with the password instead
             echo "This account's key is passphrase-protected: using password login here."
@@ -201,7 +202,9 @@ do_upload() {
     if [ ! -e "$LP" ]; then echo "${R}Not found: $LP${N}"; return; fi
     ask_remote "Remote folder (or bN)" "$START_DIR"
     [ -z "$RP" ] && return
-    local dest="${RP%/}/$(basename "${LP%/}")" to="${RP%/}/"
+    local dest to="${RP%/}/"
+    dest="${RP%/}/$(basename "${LP%/}")"
+    # shellcheck disable=SC2029  # rq quotes the path here, for the server's shell
     if ssh "${SSH_OPTS[@]}" "$TARGET" "ls -d $(rq "$dest")" >/dev/null 2>&1; then
         ask_exists "on the server" "$dest"
         [ "$CHOICE" = skip ] && { echo "Skipped."; return; }
@@ -228,6 +231,7 @@ do_list() {
 do_chmod() {
     ask_remote "Remote file/folder (or bN)" ""
     [ -z "$RP" ] && return
+    # shellcheck disable=SC2088  # compares with the ~ the user typed
     if [[ "$RP" =~ (^|/)\.ssh(/|$) || "$RP" = "~" || "$RP" = "~/" ]]; then
         echo "${R}Refused: chmod on your home folder or ~/.ssh breaks the login and exposes"
         echo "your files. Choose the folder you want to share.${N}"; return
