@@ -155,6 +155,17 @@ class Secrets(unittest.TestCase):
         cfg["check"] = ""
         self.assertFalse(hatch.reset_old_secrets(cfg))
 
+    def test_newer_config_never_cleared(self):
+        # going back to an older Hatch after an update: its settings are refused, not cleared
+        cfg = hatch.load_config()
+        cfg["check"] = "x"
+        for v, too_new in ((hatch.CONFIG_VERSION, False), (hatch.CONFIG_VERSION + 1, True),
+                           ("4", True)):
+            cfg["version"] = v
+            self.assertEqual(hatch.config_too_new(cfg), too_new, v)
+        cfg["version"] = hatch.CONFIG_VERSION + 1
+        self.assertFalse(hatch.has_old_secrets(cfg))
+
 
 if __name__ == "__main__":
     sys.exit(0 if unittest.main(exit=False).result.wasSuccessful() else 1)

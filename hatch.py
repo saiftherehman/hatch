@@ -25,6 +25,7 @@ import shlex
 import signal
 import struct
 import subprocess
+import sys
 import tempfile
 import termios
 import threading
@@ -38,6 +39,8 @@ from gi.repository import Gtk, GLib, Gio, Pango, Gdk, GdkPixbuf  # noqa: E402
 APP_TITLE = "Hatch"
 CONFIG_DIR = os.path.expanduser("~/.config/hatch")
 HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+import updater  # noqa: E402
 
 
 def read_version():
@@ -72,6 +75,7 @@ DEFAULT_CONFIG = {
     "fixes": [],                    # copies made with "Fix on my PC"
     "last_account": "",
     "local_dir": os.path.expanduser("~"),
+    "update_check": True,           # look for a new release at every start
 }
 
 # Servers must be in ~/.ssh/known_hosts; new ones are added only after the user has
@@ -206,6 +210,13 @@ def valid_account(a):
 # --------------------------------------------------------------------------
 #  Config
 # --------------------------------------------------------------------------
+def config_too_new(cfg):
+    """True if the settings were written by a newer Hatch (after going back to an older one).
+    This version must not read or write them, so the saved passwords stay intact."""
+    v = cfg.get("version", 1)
+    return not isinstance(v, int) or v > CONFIG_VERSION
+
+
 def has_old_secrets(cfg):
     """True if the config has a master password and secrets from a version before 3.0.0."""
     return cfg.get("version", 1) < CONFIG_VERSION and bool(cfg.get("check"))
@@ -1771,7 +1782,8 @@ def set_topbar_button(settings, on):
 
 
 class SettingsDialog(Gtk.Dialog):
-    """Top bar button and dock favourite on / off. Reads the real state each time."""
+    """Top bar button and dock favourite on / off (reads the real state each time), and the
+    update check at start."""
     def __init__(self, parent):
         super().__init__(title="Settings", transient_for=parent, modal=True)
         self.add_buttons("Close", Gtk.ResponseType.CLOSE)
@@ -1784,7 +1796,14 @@ class SettingsDialog(Gtk.Dialog):
                                      "uploaded path. Works also when Hatch is closed.")
         self.dock = Gtk.CheckButton(label="Pin Hatch to the dock / taskbar")
         self.note = Gtk.Label(xalign=0, wrap=True, max_width_chars=60)
-        for w in (self.topbar, self.dock, self.note):
+        self.cfg = parent.cfg
+        self.updates = Gtk.CheckButton(label="Check for a new version when Hatch starts",
+                                       active=self.cfg.get("update_check", True))
+        self.updates.set_tooltip_text("Asks GitHub for the newest release. GitHub sees your "
+                                      "IP address and the Hatch version, nothing else. The "
+                                      "Update button works either way.")
+        self.updates.connect("toggled", self.on_updates)
+        for w in (self.topbar, self.dock, self.updates, self.note):
             box.pack_start(w, False, False, 0)
         if self.shell is None:
             for w in (self.topbar, self.dock):
@@ -1805,6 +1824,10 @@ class SettingsDialog(Gtk.Dialog):
             b.set_active(not b.get_active())
             b.handler_unblock_by_func(self.on_topbar)
             self.note.set_text("Could not change the top bar button: {}".format(ex))
+
+    def on_updates(self, b):
+        self.cfg["update_check"] = b.get_active()
+        save_config(self.cfg)
 
     def on_dock(self, b):
         _set_in_list(self.shell, "favorite-apps", DESKTOP_ID, b.get_active())
@@ -1968,6 +1991,8 @@ class MainWindow(Gtk.Window):
         b = Gtk.MenuButton(popup=menu, tooltip_text="Menu")
         b.add(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
         bar.pack_end(b, False, False, 0)
+        bar.pack_end(self.build_update_button(), False, False, 0)
+        self.new_version = None
 
         # ---------- notebook ----------
         paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
@@ -2011,6 +2036,8 @@ class MainWindow(Gtk.Window):
         self.programs = []             # running remote programs (see run_program)
         self.refresh_accounts(select=cfg.get("last_account"))
         self.show_all()
+        if cfg.get("update_check", True):
+            self.check_update_async()
 
     # ======================================================================
     #  UI builders
@@ -2343,6 +2370,105 @@ class MainWindow(Gtk.Window):
             self.cfg["accounts"].remove(a)
             save_config(self.cfg)
             self.refresh_accounts()
+
+    # ======================================================================
+    #  Update
+    # ======================================================================
+    def build_update_button(self):
+        """'Update' button; a dot on its corner when a new release is out."""
+        css = Gtk.CssProvider()
+        css.load_from_data(b".hatch-dot { background-color: #e01b24; border-radius: 5px; "
+                           b"min-width: 10px; min-height: 10px; margin: 2px; }")
+        self.update_btn = Gtk.Button(label="Update")
+        self.update_btn.set_tooltip_text("Check for a new version of Hatch")
+        self.update_btn.connect("clicked", self.on_update)
+        self.update_dot = Gtk.Box(halign=Gtk.Align.END, valign=Gtk.Align.START)
+        self.update_dot.get_style_context().add_class("hatch-dot")
+        self.update_dot.get_style_context().add_provider(
+            css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.update_dot.set_no_show_all(True)
+        ov = Gtk.Overlay()
+        ov.add(self.update_btn)
+        ov.add_overlay(self.update_dot)
+        ov.set_overlay_pass_through(self.update_dot, True)
+        return ov
+
+    def check_update_async(self):
+        """Asks GitHub in the background; no network or no answer = nothing shown."""
+        def work():
+            latest = updater.latest_version(VERSION)
+            if updater.is_newer(latest, VERSION):
+                GLib.idle_add(self.show_update, latest)
+        threading.Thread(target=work, daemon=True).start()
+
+    def show_update(self, latest):
+        if self.new_version == latest:
+            return
+        self.new_version = latest
+        self.update_btn.set_label("Update to " + latest)
+        self.update_btn.set_tooltip_text("Hatch {} is available (you have {})".format(
+            latest, VERSION))
+        self.update_dot.show()
+        self.log("Hatch {} is available. Click 'Update to {}' to install it.".format(
+            latest, latest))
+        n = Gio.Notification.new("Hatch {} is available".format(latest))
+        n.set_body("Click 'Update to {}' in the Hatch window to install it.".format(latest))
+        self.get_application().send_notification("update", n)
+
+    def on_update(self, b):
+        if not self.new_version:
+            latest = run_wait_fn(self, lambda: updater.latest_version(VERSION),
+                                 "Checking for a new version ...")
+            if not updater.is_newer(latest, VERSION):
+                info_dialog(self, "Hatch {} is the newest version.".format(VERSION)
+                            if latest else "Could not reach GitHub.",
+                            None if latest else "Check the network connection and try again.")
+                return
+            self.show_update(latest)
+        if self.busy:
+            err_dialog(self, "A transfer is still running.",
+                       "Update when it is finished, or click 'Cancel transfer'.")
+            return
+        ver, parent = self.new_version, os.path.dirname(HERE)
+        if not confirm(self, "Update Hatch {} to {}?".format(VERSION, ver),
+                       "Hatch downloads the release from GitHub, checks its signature and "
+                       "installs it in {}. Your settings, accounts and saved passwords are kept. "
+                       "This version stays in {} in case you want to go back.".format(
+                           os.path.join(parent, "hatch-" + ver), HERE)):
+            return
+        self.busy = True                        # no transfer or idle lock meanwhile
+        try:
+            res = run_wait_fn(self, lambda: updater.install(ver, HERE, VERSION, CONFIG_FILE),
+                              "Downloading and installing Hatch {} ...".format(ver))
+        finally:
+            self.busy = False
+        if isinstance(res, tuple):              # run_wait_fn turns errors into (-1, text)
+            self.log("Update to {} failed: {}".format(ver, res[1]))
+            problem_dialog(self, APP_TITLE, "Hatch was not updated.", res[1])
+            return
+        self.log("Hatch {} installed in {}.".format(ver, res))
+        keep = "" if os.path.isfile(os.path.join(HERE, updater.MARKER)) else \
+            "\n\nYou can delete {} once the new version works.".format(HERE)
+        d = Gtk.MessageDialog(transient_for=self, modal=True,
+                              message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.NONE,
+                              text="Hatch {} is installed.".format(ver))
+        d.format_secondary_text("Restart Hatch to use it. You enter your master password "
+                                "again." + keep)
+        d.add_buttons("Later", Gtk.ResponseType.CANCEL, "Restart now", Gtk.ResponseType.OK)
+        r = d.run()
+        d.destroy()
+        if r == Gtk.ResponseType.OK:
+            self.restart_into(res)
+
+    def restart_into(self, folder):
+        """Starts the new version once this process has ended (one window per desktop)."""
+        wait = ('i=0; while kill -0 "$1" 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; '
+                'i=$((i+1)); done; exec "$2"')
+        subprocess.Popen(["sh", "-c", wait, "sh", str(os.getpid()),
+                          os.path.join(folder, "hatch.sh")],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        self.destroy()
 
     def on_manual(self, b):
         """The manual is a local HTML page; it opens in the default browser."""
@@ -3714,6 +3840,12 @@ class App(Gtk.Application):
             self.win.present_with_time(Gdk.CURRENT_TIME)
             return
         cfg = load_config()
+        if config_too_new(cfg):
+            problem_dialog(None, APP_TITLE, "Your settings were saved by a newer Hatch.",
+                           "Hatch {} cannot read them, so it closes without changing anything. "
+                           "Start the newer version (run ./install.sh in its folder), or "
+                           "update this one with the Update button there.".format(VERSION))
+            return
         if not os.path.exists(CONFIG_FILE):
             save_config(cfg)
         if has_old_secrets(cfg):
