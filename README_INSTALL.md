@@ -17,6 +17,7 @@ progress bar, saved (encrypted) passwords or SSH keys, and plain-language proble
 ## Install (each user, no administrator rights)
 
 ```
+mkdir -p ~/Apps
 tar -xzf hatch-<version>.tar.gz -C ~/Apps    # or copy the folder anywhere you like
 cd ~/Apps/hatch
 ./install.sh
@@ -36,13 +37,33 @@ zypper or pacman) and runs it with sudo if you say yes. The full list per system
 
 | File | What |
 |---|---|
-| `hatch.py`, `hatch.sh` | the window tool and its launcher |
+| `hatch.py`, `hatch.sh`, `updater.py` | the window tool, its launcher, and the update check |
 | `hatch_manual.sh` | manual mode in a terminal (no master password; scp asks the server password) |
 | `install.sh` / `uninstall.sh` | add / remove the menu entry (uninstall asks before deleting settings) |
 | `icons/`, `gnome-extension/` | app icon, and the optional top bar button (turn it on in Hatch: *Settings...*) |
 | `~/.config/hatch/` | your settings and encrypted passwords (created at first start, only you can read it) |
 
 If the folder is moved, run `./install.sh` again.
+
+## Updates
+
+From 3.1.0 on: when a new version is out, the button next to the menu reads *Update to X.Y.Z* with
+a red dot. Click it: Hatch downloads the new version, checks its signature and installs it next to
+this folder. Your settings and passwords stay.
+
+Versions before 3.1.0 have no Update button, so install 3.1.0 by hand once. The package always
+unpacks into a folder called `hatch`, so give the new version its own folder next to the old one
+(here for 3.1.0 in `~/Apps`):
+
+```
+mkdir -p ~/Apps/hatch-3.1.0
+tar -xzf hatch-3.1.0.tar.gz -C ~/Apps/hatch-3.1.0 --strip-components=1
+cd ~/Apps/hatch-3.1.0
+./install.sh
+```
+
+`install.sh` moves the menu entry and the top bar button to the new folder; your settings and
+passwords stay. Delete the old folder once the new version works.
 
 Licence: GPL-3.0-or-later (see `LICENSE`). The name and logo are reserved.
 

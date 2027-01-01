@@ -2,7 +2,18 @@
 
 Versions follow MAJOR.MINOR.PATCH, see *Versioning* in README.md.
 
-## Unreleased
+## 3.1.0 (2027-01-02)
+- Update button next to the menu. At every start Hatch checks GitHub for a newer release in the
+  background; when there is one, the button reads *Update to X.Y.Z* with a red dot, the log says
+  so and a desktop notification appears. A click downloads the release, checks its signature
+  (openssl, key built into Hatch), installs it into a new folder next to the current one, runs
+  its install.sh and offers to restart. The old folder stays for one rollback. Not during a
+  transfer. *Settings* can turn the check at start off. config.json (accounts, saved passwords)
+  and ~/.ssh are never changed; only a copy, config.json.before-update-<version>, is added next
+  to config.json first.
+- Settings saved by a newer Hatch are refused with a message instead of being read, so going
+  back to an older version can never clear saved passwords.
+- make_package.sh signs the package with the release key and writes SHA256SUMS.
 - hatch_manual.sh passes shellcheck (tidy-ups, no change in behavior).
 
 ## 3.0.3 (2026-12-29)
